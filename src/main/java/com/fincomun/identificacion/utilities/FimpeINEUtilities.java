@@ -252,4 +252,46 @@ public class FimpeINEUtilities {
 
     }
 
+    public Integer validar_canal_origen(RequestIdentificacionModel solicitud) {
+
+        if (Objects.isNull(solicitud)
+                || Objects.isNull(solicitud.getDatos_portal())) {
+
+            return 1;
+        }
+
+        String canal_origen = solicitud.getDatos_portal().getCanal_origen();
+
+        if (StringUtils.isBlank(canal_origen)) {
+
+            return 1;
+        }
+
+        canal_origen = canal_origen.trim();
+
+        if ("WEB".equalsIgnoreCase(canal_origen)) {
+
+            return 0;
+        }
+
+        if ("APP".equalsIgnoreCase(canal_origen)) {
+
+            if (StringUtils.isBlank(solicitud.getImei_id())) {
+
+                return 3;
+            }
+
+            if (Objects.isNull(solicitud.getDatos_cliente())
+                    || StringUtils.isBlank(
+                            solicitud.getDatos_cliente().getRostro_base64())) {
+
+                return 4;
+            }
+
+            return 0;
+        }
+
+        return 2;
+    }
+
 }

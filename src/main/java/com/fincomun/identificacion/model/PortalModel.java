@@ -9,4 +9,6 @@ public class PortalModel {
 
     private String nombre;
 
+    private String canal_origen;
+
 }

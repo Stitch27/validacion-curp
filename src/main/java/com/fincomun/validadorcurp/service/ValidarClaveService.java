@@ -23,6 +23,7 @@ import com.fincomun.validadorcurp.utilities.PropiedadesUtilities;
 import com.fincomun.validadorcurp.utilities.ValidarClaveUtilities;
 import com.fincomun.validadorcurp.component.ConsultasClaveComponent;
 import com.fincomun.validadorcurp.utilities.ConstantesClaveUtilities;
+import java.util.Map;
 
 @Slf4j
 @Service
@@ -42,6 +43,39 @@ public class ValidarClaveService {
 
         HashMap<String, String> resultado = new LinkedHashMap<>();
         HashMap<String, Object> respuesta = new LinkedHashMap<>();
+        
+        String parametro_curp = componente.obtener_parametro("PARAM_BYPASS_VALIDACION_CURP");
+        
+        log.info("PARAMETRO CURP: ");
+        log.info(parametro_curp);
+        log.info("");
+        log.info("");
+        
+        if(parametro_curp.equals("true")){
+            
+            log.info("PROCESO EXITOSO");
+            log.info("");
+            log.info("");
+            
+            JSONObject peticion = new JSONObject(solicitud);
+            JSONObject informacion = new JSONObject(peticion.get("datos_cliente").toString());
+            
+            String curp = (informacion.get("clave_unica") + "").trim();
+            
+            String respuesta_json = componente.obtener_parametro(curp);
+            JSONObject json = new JSONObject(respuesta_json);
+            
+            Map<String, Object> informacion_json = json.getJSONObject("informacion").toMap();
+            
+            resultado.put("codigo", ConstantesClaveUtilities.CODIGO_PETICION_EXITOSA);
+            resultado.put("descripcion", ConstantesClaveUtilities.DESCRIPCION_PETICION_EXITOSA);
+            
+            respuesta.put("resultado", resultado);
+            respuesta.put("informacion", informacion_json);
+            
+            
+            return new ResponseEntity(respuesta, HttpStatus.OK);
+        }
 
         List<Integer> lista = componente.obtener_configuracion(1, "RENAPO", 1);
 

@@ -43,6 +43,26 @@ public class FimpeINEService {
         HashMap<String, String> resultado = new LinkedHashMap<>();
         HashMap<String, Object> respuesta = new LinkedHashMap<>();
 
+        String parametro_ine = componente.obtener_parametro("PARAM_BYPASS_VALIDACION_INE");
+
+        log.info("PARAMETRO INE: ");
+        log.info(parametro_ine);
+        log.info("");
+        log.info("");
+
+        if (parametro_ine.equals("true")) {
+
+            log.info("PROCESO EXITOSO");
+            log.info("");
+            log.info("");
+
+            resultado.put("codigo", ConstantesFimpeINEUtilities.IDENTIFICACION_CODIGO_EXITO);
+            resultado.put("descripcion", ConstantesFimpeINEUtilities.IDENTIFICACION_DESCRIPCION_EXITO);
+            respuesta.put("resultado", resultado);
+
+            return new ResponseEntity(respuesta, HttpStatus.OK);
+        }
+
         List<Integer> lista = componente.obtener_configuracion(2, "FIMPE", 1);
 
         if (lista.get(0) != 0) {
@@ -103,6 +123,7 @@ public class FimpeINEService {
         log.info("DATOS PORTAL");
         log.info("NOMBRE: " + (peticion != null && peticion.getDatos_portal() != null ? peticion.getDatos_portal().getNombre() : "S/I"));
         log.info("IDENTIFICADOR: " + (peticion != null && peticion.getDatos_portal() != null ? peticion.getDatos_portal().getIdentificador() : "S/I"));
+        log.info("CANAL ORIGEN: " + (peticion != null && peticion.getDatos_portal() != null ? peticion.getDatos_portal().getCanal_origen() : "S/I"));
         log.info("");
         log.info("");
         log.info("DATOS CLIENTE");
@@ -116,6 +137,10 @@ public class FimpeINEService {
         log.info("NUMERO EMISION: " + (peticion != null && peticion.getDatos_cliente() != null ? peticion.getDatos_cliente().getN_emision() : "S/I"));
         log.info("CLAVE ELECTOR: " + (peticion != null && peticion.getDatos_cliente() != null ? peticion.getDatos_cliente().getClave_elector() : "S/I"));
         log.info("CIC: " + (peticion != null && peticion.getDatos_cliente() != null ? peticion.getDatos_cliente().getCodigo_identificacion() : "S/I"));
+        log.info("ROSTRO BASE 64: " + (peticion != null && peticion.getDatos_cliente() != null ? recortar_base64(peticion.getDatos_cliente().getRostro_base64()) : "S/I"));
+        log.info("");
+        log.info("");
+        log.info("IMEI ID: " + (peticion != null ? peticion.getImei_id() : "S/I"));
         log.info("");
         log.info("");
 
@@ -222,13 +247,17 @@ public class FimpeINEService {
 
         }
 
-        if (Objects.isNull(peticion.getDatos_cliente().getApellido_materno())
-                || peticion.getDatos_cliente().getApellido_materno().trim().isEmpty()) {
+        if (Objects.nonNull(peticion.getDatos_cliente())) {
 
-            log.info("SE AGREGA EL VALOR DE (X) AL APELLIDO MATERNO");
-            log.info("");
-            log.info("");
-            peticion.getDatos_cliente().setApellido_materno("X");
+            if (Objects.isNull(peticion.getDatos_cliente().getApellido_materno())
+                    || peticion.getDatos_cliente().getApellido_materno().trim().isEmpty()) {
+
+                log.info("SE AGREGA EL VALOR DE (X) AL APELLIDO MATERNO");
+                log.info("");
+                log.info("");
+
+                peticion.getDatos_cliente().setApellido_materno("X");
+            }
         }
 
         Integer validar_usuario = utilidades.validar_cliente(peticion);
@@ -247,7 +276,7 @@ public class FimpeINEService {
 
                     componente.registrar_solicitud(peticion.getDatos_portal().getNombre().trim(),
                             Integer.valueOf(peticion.getDatos_portal().getIdentificador().trim()),
-                            " ", " ", " ", " ", " ", " ", " ", " ", " ", " ", bitacora);
+                            " ", " ", " ", " ", " ", " ", " ", " ", " ", " ", bitacora, obtener_rostro(peticion));
 
                     break;
                 case 2:
@@ -259,7 +288,7 @@ public class FimpeINEService {
 
                     componente.registrar_solicitud(peticion.getDatos_portal().getNombre().trim(),
                             Integer.valueOf(peticion.getDatos_portal().getIdentificador().trim()),
-                            " ", " ", " ", " ", " ", " ", " ", " ", " ", " ", bitacora);
+                            " ", " ", " ", " ", " ", " ", " ", " ", " ", " ", bitacora, obtener_rostro(peticion));
 
                     break;
                 case 3:
@@ -271,7 +300,8 @@ public class FimpeINEService {
 
                     componente.registrar_solicitud(peticion.getDatos_portal().getNombre().trim(),
                             Integer.valueOf(peticion.getDatos_portal().getIdentificador().trim()),
-                            peticion.getDatos_cliente().getNombre().trim(), " ", " ", " ", " ", " ", " ", " ", " ", " ", bitacora);
+                            peticion.getDatos_cliente().getNombre().trim(), " ", " ", " ", " ", " ", " ", " ", " ", " ",
+                            bitacora, obtener_rostro(peticion));
 
                     break;
                 case 4:
@@ -284,7 +314,7 @@ public class FimpeINEService {
                     componente.registrar_solicitud(peticion.getDatos_portal().getNombre().trim(),
                             Integer.valueOf(peticion.getDatos_portal().getIdentificador().trim()),
                             peticion.getDatos_cliente().getNombre().trim(), peticion.getDatos_cliente().getApellido_paterno().trim(), " ", " ", " ", " ",
-                            " ", " ", " ", " ", bitacora);
+                            " ", " ", " ", " ", bitacora, obtener_rostro(peticion));
                     break;
                 case 5:
                     resultado.put("codigo", ConstantesFimpeINEUtilities.IDENTIFICACION_CODIGO_RECONOCIMIENTO_OPTICO);
@@ -296,7 +326,8 @@ public class FimpeINEService {
                     componente.registrar_solicitud(peticion.getDatos_portal().getNombre().trim(),
                             Integer.valueOf(peticion.getDatos_portal().getIdentificador().trim()),
                             peticion.getDatos_cliente().getNombre().trim(), peticion.getDatos_cliente().getApellido_paterno().trim(),
-                            peticion.getDatos_cliente().getApellido_materno().trim(), " ", " ", " ", " ", " ", " ", " ", bitacora);
+                            peticion.getDatos_cliente().getApellido_materno().trim(), " ", " ", " ", " ", " ", " ", " ",
+                            bitacora, obtener_rostro(peticion));
                     break;
                 case 6:
                     resultado.put("codigo", ConstantesFimpeINEUtilities.IDENTIFICACION_CODIGO_A_REGISTRO);
@@ -309,7 +340,7 @@ public class FimpeINEService {
                             Integer.valueOf(peticion.getDatos_portal().getIdentificador().trim()),
                             peticion.getDatos_cliente().getNombre().trim(), peticion.getDatos_cliente().getApellido_paterno().trim(),
                             peticion.getDatos_cliente().getApellido_materno().trim(), peticion.getDatos_cliente().getReconocimiento_optico().trim(),
-                            " ", " ", " ", " ", " ", " ", bitacora);
+                            " ", " ", " ", " ", " ", " ", bitacora, obtener_rostro(peticion));
 
                     break;
                 case 7:
@@ -323,7 +354,8 @@ public class FimpeINEService {
                             Integer.valueOf(peticion.getDatos_portal().getIdentificador().trim()),
                             peticion.getDatos_cliente().getNombre().trim(), peticion.getDatos_cliente().getApellido_paterno().trim(),
                             peticion.getDatos_cliente().getApellido_materno().trim(), peticion.getDatos_cliente().getReconocimiento_optico().trim(),
-                            peticion.getDatos_cliente().getA_registro().trim(), " ", " ", " ", " ", " ", bitacora);
+                            peticion.getDatos_cliente().getA_registro().trim(), " ", " ", " ", " ", " ",
+                            bitacora, obtener_rostro(peticion));
                     break;
                 case 8:
                     resultado.put("codigo", ConstantesFimpeINEUtilities.IDENTIFICACION_CODIGO_CLAVE_UNICA);
@@ -337,7 +369,7 @@ public class FimpeINEService {
                             peticion.getDatos_cliente().getNombre().trim(), peticion.getDatos_cliente().getApellido_paterno().trim(),
                             peticion.getDatos_cliente().getApellido_materno().trim(), peticion.getDatos_cliente().getReconocimiento_optico().trim(),
                             peticion.getDatos_cliente().getA_registro().trim(), peticion.getDatos_cliente().getA_emision().trim(),
-                            " ", " ", " ", " ", bitacora);
+                            " ", " ", " ", " ", bitacora, obtener_rostro(peticion));
 
                     break;
                 case 9:
@@ -352,7 +384,8 @@ public class FimpeINEService {
                             peticion.getDatos_cliente().getNombre().trim(), peticion.getDatos_cliente().getApellido_paterno().trim(),
                             peticion.getDatos_cliente().getApellido_materno().trim(), peticion.getDatos_cliente().getReconocimiento_optico().trim(),
                             peticion.getDatos_cliente().getA_registro().trim(), peticion.getDatos_cliente().getA_emision().trim(),
-                            peticion.getDatos_cliente().getClave_unica().trim(), " ", " ", " ", bitacora);
+                            peticion.getDatos_cliente().getClave_unica().trim(), " ", " ", " ",
+                            bitacora, obtener_rostro(peticion));
 
                     break;
                 case 10:
@@ -368,7 +401,7 @@ public class FimpeINEService {
                             peticion.getDatos_cliente().getApellido_materno().trim(), peticion.getDatos_cliente().getReconocimiento_optico().trim(),
                             peticion.getDatos_cliente().getA_registro().trim(), peticion.getDatos_cliente().getA_emision().trim(),
                             peticion.getDatos_cliente().getClave_unica().trim(), peticion.getDatos_cliente().getN_emision().trim(),
-                            " ", " ", bitacora);
+                            " ", " ", bitacora, obtener_rostro(peticion));
 
                     break;
                 case 11:
@@ -384,7 +417,8 @@ public class FimpeINEService {
                             peticion.getDatos_cliente().getApellido_materno().trim(), peticion.getDatos_cliente().getReconocimiento_optico().trim(),
                             peticion.getDatos_cliente().getA_registro().trim(), peticion.getDatos_cliente().getA_emision().trim(),
                             peticion.getDatos_cliente().getClave_unica().trim(), peticion.getDatos_cliente().getN_emision().trim(),
-                            peticion.getDatos_cliente().getClave_elector().trim(), " ", bitacora);
+                            peticion.getDatos_cliente().getClave_elector().trim(), " ",
+                            bitacora, obtener_rostro(peticion));
 
                     break;
 
@@ -399,14 +433,100 @@ public class FimpeINEService {
 
         }
 
-        String parametro = componente.obtener_parametro(PropiedadesFimpeINEUtilities.PARAMETRO_CONFIGURACION_SERVICIO_INE);
+        Integer resultado_canal = utilidades.validar_canal_origen(peticion);
 
-        log.info("PARAMETRO: ");
-        log.info(parametro);
+        if (resultado_canal != 0) {
+
+            switch (resultado_canal) {
+
+                case 1:
+                    resultado.put("codigo",
+                            ConstantesFimpeINEUtilities.IDENTIFICACION_CODIGO_CANAL_ORIGEN);
+
+                    resultado.put("descripcion",
+                            ConstantesFimpeINEUtilities.IDENTIFICACION_DESCRIPCION_CANAL_ORIGEN);
+                    break;
+
+                case 2:
+                    resultado.put("codigo",
+                            ConstantesFimpeINEUtilities.IDENTIFICACION_CODIGO_CANAL_ORIGEN_INVALIDO);
+
+                    resultado.put("descripcion",
+                            ConstantesFimpeINEUtilities.IDENTIFICACION_DESCRIPCION_CANAL_ORIGEN_INVALIDO);
+                    break;
+
+                case 3:
+                    resultado.put("codigo",
+                            ConstantesFimpeINEUtilities.IDENTIFICACION_CODIGO_IMEI);
+
+                    resultado.put("descripcion",
+                            ConstantesFimpeINEUtilities.IDENTIFICACION_DESCRIPCION_IMEI);
+                    break;
+
+                case 4:
+                    resultado.put("codigo",
+                            ConstantesFimpeINEUtilities.IDENTIFICACION_CODIGO_ROSTRO);
+
+                    resultado.put("descripcion",
+                            ConstantesFimpeINEUtilities.IDENTIFICACION_DESCRIPCION_ROSTRO);
+                    break;
+            }
+
+            respuesta.put("resultado", resultado);
+
+            componente.registrar_bitacora(
+                    convertir_salida(peticion),
+                    new JSONObject(respuesta).toString(),
+                    100);
+
+            log.info("SALIDA (JSON): ");
+            log.info(new JSONObject(respuesta).toString());
+            log.info("");
+            log.info("");
+
+            return new ResponseEntity(respuesta, HttpStatus.BAD_REQUEST);
+        }
+
+        String canal_origen = peticion.getDatos_portal()
+                .getCanal_origen().trim();
+
+        String parametro_ine_v4 = PropiedadesFimpeINEUtilities.INE_V4_ENABLED;
+
+        if ("APP".equalsIgnoreCase(canal_origen)
+                && !"true".equalsIgnoreCase(parametro_ine_v4)
+                && !"false".equalsIgnoreCase(parametro_ine_v4)) {
+
+            log.error("CONFIGURACION INE 4.0 INCORRECTA");
+
+            resultado.put("codigo",
+                    ConstantesFimpeINEUtilities.CODIGO_RESPUESTA_ERROR_CONFIGURACION);
+
+            resultado.put("descripcion",
+                    ConstantesFimpeINEUtilities.DESCRIPCION_RESPUESTA_ERROR_CONFIGURACION);
+
+            respuesta.put("resultado", resultado);
+
+            componente.registrar_bitacora(
+                    convertir_salida(peticion),
+                    new JSONObject(respuesta).toString(),
+                    100);
+
+            return new ResponseEntity(respuesta, HttpStatus.SERVICE_UNAVAILABLE);
+        }
+
+        boolean ine_v4_habilitado = Boolean.parseBoolean(parametro_ine_v4);
+
+        boolean utilizar_ine_v4 = "APP".equalsIgnoreCase(canal_origen)
+                && ine_v4_habilitado;
+
+        log.info("CONFIGURACION DEL SERVICIO INE");
+        log.info("CANAL ORIGEN: " + canal_origen);
+        log.info("INE 4.0 HABILITADO: " + ine_v4_habilitado);
+        log.info("UTILIZAR INE 4.0: " + utilizar_ine_v4);
         log.info("");
         log.info("");
 
-        if (parametro.equals("true")) {
+        if (!utilizar_ine_v4) {
 
             log.info("SE EJECUTA EL SERVICIO DE LISTA NOMINALES");
             log.info("");
@@ -453,7 +573,7 @@ public class FimpeINEService {
 
             }
 
-            Integer registrar = componente.registrar_datos_ine(cic, id_ciudadano, respuesta_servicio, transaccion);
+            Integer registrar = componente.registrar_datos_ine(cic, id_ciudadano, respuesta_servicio, transaccion, peticion.getDatos_cliente().getClave_unica().trim());
 
             if (registrar != 0) {
 
@@ -520,18 +640,24 @@ public class FimpeINEService {
                     peticion.getDatos_cliente().getA_registro().trim(), peticion.getDatos_cliente().getA_emision().trim(),
                     peticion.getDatos_cliente().getClave_unica().trim(), peticion.getDatos_cliente().getN_emision().trim(),
                     peticion.getDatos_cliente().getClave_elector().trim(), peticion.getDatos_cliente().getCodigo_identificacion().trim(),
-                    bitacora);
+                    bitacora, obtener_rostro(peticion));
 
             return new ResponseEntity(respuesta, HttpStatus.OK);
 
         } else {
 
-            log.info("SE EJECUTA EL SERVICIO DE FIMPE");
+            log.info("SE EJECUTA EL SERVICIO DE FIMPE INE 4.0");
             log.info("");
             log.info("");
+
+            ResponseEntity<Object> respuesta_bloqueo
+                    = validar_bloqueo_ine(peticion);
+
+            if (Objects.nonNull(respuesta_bloqueo)) {
+                return respuesta_bloqueo;
+            }
 
             return servicio_identificacion(peticion);
-
         }
 
     }
@@ -617,12 +743,20 @@ public class FimpeINEService {
                                                     peticion.getDatos_cliente().getA_registro().trim(), peticion.getDatos_cliente().getA_emision().trim(),
                                                     peticion.getDatos_cliente().getClave_unica().trim(), peticion.getDatos_cliente().getN_emision().trim(),
                                                     peticion.getDatos_cliente().getClave_elector().trim(), peticion.getDatos_cliente().getCodigo_identificacion().trim(),
-                                                    bitacora_identificador);
+                                                    bitacora_identificador, obtener_rostro(peticion));
 
                                             componente.registrar_servicio(json.get("codigoRespuesta").toString(), json.get("descripcionRespuesta").toString(),
                                                     json.get("respuestaServicio").toString(), cuerpo, salida, solicitud_identificador, parametros.get(1));
 
                                             componente.actualizar_peticiones(0, 2);
+
+                                            ResponseEntity<Object> respuesta_eliminacion
+                                                    = eliminar_intentos_ine(peticion);
+
+                                            if (Objects.nonNull(respuesta_eliminacion)) {
+
+                                                return respuesta_eliminacion;
+                                            }
 
                                             log.info("RESPUESTA: ");
                                             log.info(respuesta.toString());
@@ -647,7 +781,7 @@ public class FimpeINEService {
                                                     peticion.getDatos_cliente().getA_registro().trim(), peticion.getDatos_cliente().getA_emision().trim(),
                                                     peticion.getDatos_cliente().getClave_unica().trim(), peticion.getDatos_cliente().getN_emision().trim(),
                                                     peticion.getDatos_cliente().getClave_elector().trim(), peticion.getDatos_cliente().getCodigo_identificacion().trim(),
-                                                    bitacora_identificador);
+                                                    bitacora_identificador, obtener_rostro(peticion));
 
                                             componente.registrar_servicio(json.get("codigoRespuesta").toString(), json.get("descripcionRespuesta").toString(),
                                                     json.get("respuestaServicio").toString(), cuerpo, salida, solicitud_identificador, parametros.get(1));
@@ -658,6 +792,14 @@ public class FimpeINEService {
                                             log.info(respuesta.toString());
                                             log.info("");
                                             log.info("");
+
+                                            ResponseEntity<Object> respuesta_intento
+                                                    = registrar_intento_fallido_ine(peticion);
+
+                                            if (Objects.nonNull(respuesta_intento)) {
+
+                                                return respuesta_intento;
+                                            }
 
                                             return new ResponseEntity(respuesta, HttpStatus.CONFLICT);
 
@@ -676,7 +818,7 @@ public class FimpeINEService {
                                                     peticion.getDatos_cliente().getA_registro().trim(), peticion.getDatos_cliente().getA_emision().trim(),
                                                     peticion.getDatos_cliente().getClave_unica().trim(), peticion.getDatos_cliente().getN_emision().trim(),
                                                     peticion.getDatos_cliente().getClave_elector().trim(), peticion.getDatos_cliente().getCodigo_identificacion().trim(),
-                                                    bitacora_identificador);
+                                                    bitacora_identificador, obtener_rostro(peticion));
 
                                             componente.registrar_servicio(json.get("codigoRespuesta").toString(), json.get("descripcionRespuesta").toString(),
                                                     json.get("respuestaServicio").toString(), cuerpo, salida, solicitud_identificador, parametros.get(1));
@@ -687,6 +829,14 @@ public class FimpeINEService {
                                             log.info(respuesta.toString());
                                             log.info("");
                                             log.info("");
+
+                                            ResponseEntity<Object> respuesta_intento
+                                                    = registrar_intento_fallido_ine(peticion);
+
+                                            if (Objects.nonNull(respuesta_intento)) {
+
+                                                return respuesta_intento;
+                                            }
 
                                             return new ResponseEntity(respuesta, HttpStatus.CONFLICT);
 
@@ -705,7 +855,7 @@ public class FimpeINEService {
                                                     peticion.getDatos_cliente().getA_registro().trim(), peticion.getDatos_cliente().getA_emision().trim(),
                                                     peticion.getDatos_cliente().getClave_unica().trim(), peticion.getDatos_cliente().getN_emision().trim(),
                                                     peticion.getDatos_cliente().getClave_elector().trim(), peticion.getDatos_cliente().getCodigo_identificacion().trim(),
-                                                    bitacora_identificador);
+                                                    bitacora_identificador, obtener_rostro(peticion));
 
                                             componente.registrar_servicio(json.get("codigoRespuesta").toString(), json.get("descripcionRespuesta").toString(),
                                                     json.get("respuestaServicio").toString(), cuerpo, salida, solicitud_identificador, parametros.get(1));
@@ -716,6 +866,14 @@ public class FimpeINEService {
                                             log.info(respuesta.toString());
                                             log.info("");
                                             log.info("");
+
+                                            ResponseEntity<Object> respuesta_intento
+                                                    = registrar_intento_fallido_ine(peticion);
+
+                                            if (Objects.nonNull(respuesta_intento)) {
+
+                                                return respuesta_intento;
+                                            }
 
                                             return new ResponseEntity(respuesta, HttpStatus.CONFLICT);
 
@@ -734,7 +892,7 @@ public class FimpeINEService {
                                                     peticion.getDatos_cliente().getA_registro().trim(), peticion.getDatos_cliente().getA_emision().trim(),
                                                     peticion.getDatos_cliente().getClave_unica().trim(), peticion.getDatos_cliente().getN_emision().trim(),
                                                     peticion.getDatos_cliente().getClave_elector().trim(), peticion.getDatos_cliente().getCodigo_identificacion().trim(),
-                                                    bitacora_identificador);
+                                                    bitacora_identificador, obtener_rostro(peticion));
 
                                             componente.registrar_servicio(json.get("codigoRespuesta").toString(), json.get("descripcionRespuesta").toString(),
                                                     json.get("respuestaServicio").toString(), cuerpo, salida, solicitud_identificador, parametros.get(1));
@@ -765,7 +923,7 @@ public class FimpeINEService {
                                                 peticion.getDatos_cliente().getA_registro().trim(), peticion.getDatos_cliente().getA_emision().trim(),
                                                 peticion.getDatos_cliente().getClave_unica().trim(), peticion.getDatos_cliente().getN_emision().trim(),
                                                 peticion.getDatos_cliente().getClave_elector().trim(), peticion.getDatos_cliente().getCodigo_identificacion().trim(),
-                                                bitacora_identificador);
+                                                bitacora_identificador, obtener_rostro(peticion));
 
                                         componente.registrar_servicio("-1", "VALOR CODIGORESPUESTA VACIO",
                                                 "-1", cuerpo, salida, solicitud_identificador, parametros.get(1));
@@ -796,7 +954,7 @@ public class FimpeINEService {
                                             peticion.getDatos_cliente().getA_registro().trim(), peticion.getDatos_cliente().getA_emision().trim(),
                                             peticion.getDatos_cliente().getClave_unica().trim(), peticion.getDatos_cliente().getN_emision().trim(),
                                             peticion.getDatos_cliente().getClave_elector().trim(), peticion.getDatos_cliente().getCodigo_identificacion().trim(),
-                                            bitacora_identificador);
+                                            bitacora_identificador, obtener_rostro(peticion));
 
                                     componente.registrar_servicio("-1", "ETIQUETA CODIGORESPUESTA NO ENCONTRADA",
                                             "-1", cuerpo, salida, solicitud_identificador, parametros.get(1));
@@ -827,7 +985,7 @@ public class FimpeINEService {
                                         peticion.getDatos_cliente().getA_registro().trim(), peticion.getDatos_cliente().getA_emision().trim(),
                                         peticion.getDatos_cliente().getClave_unica().trim(), peticion.getDatos_cliente().getN_emision().trim(),
                                         peticion.getDatos_cliente().getClave_elector().trim(), peticion.getDatos_cliente().getCodigo_identificacion().trim(),
-                                        bitacora_identificador);
+                                        bitacora_identificador, obtener_rostro(peticion));
 
                                 componente.registrar_servicio("-1", "ETIQUETA RETURN NO ENCONTRADA",
                                         "-1", cuerpo, salida, solicitud_identificador, parametros.get(1));
@@ -858,7 +1016,7 @@ public class FimpeINEService {
                                     peticion.getDatos_cliente().getA_registro().trim(), peticion.getDatos_cliente().getA_emision().trim(),
                                     peticion.getDatos_cliente().getClave_unica().trim(), peticion.getDatos_cliente().getN_emision().trim(),
                                     peticion.getDatos_cliente().getClave_elector().trim(), peticion.getDatos_cliente().getCodigo_identificacion().trim(),
-                                    bitacora_identificador);
+                                    bitacora_identificador, obtener_rostro(peticion));
 
                             componente.registrar_servicio("-1", "ETIQUETA VERIFICADATOSRESPONSE NO ENCONTRADA",
                                     "-1", cuerpo, salida, solicitud_identificador, parametros.get(1));
@@ -889,7 +1047,7 @@ public class FimpeINEService {
                                 peticion.getDatos_cliente().getA_registro().trim(), peticion.getDatos_cliente().getA_emision().trim(),
                                 peticion.getDatos_cliente().getClave_unica().trim(), peticion.getDatos_cliente().getN_emision().trim(),
                                 peticion.getDatos_cliente().getClave_elector().trim(), peticion.getDatos_cliente().getCodigo_identificacion().trim(),
-                                bitacora_identificador);
+                                bitacora_identificador, obtener_rostro(peticion));
 
                         componente.registrar_servicio("-1", "ETIQUETA BODY NO ENCONTRADA",
                                 "-1", cuerpo, salida, solicitud_identificador, parametros.get(1));
@@ -920,7 +1078,7 @@ public class FimpeINEService {
                             peticion.getDatos_cliente().getA_registro().trim(), peticion.getDatos_cliente().getA_emision().trim(),
                             peticion.getDatos_cliente().getClave_unica().trim(), peticion.getDatos_cliente().getN_emision().trim(),
                             peticion.getDatos_cliente().getClave_elector().trim(), peticion.getDatos_cliente().getCodigo_identificacion().trim(),
-                            bitacora_identificador);
+                            bitacora_identificador, obtener_rostro(peticion));
 
                     componente.registrar_servicio("-1", "ETIQUETA ENVELOPE NO ENCONTRADA",
                             "-1", cuerpo, salida, solicitud_identificador, parametros.get(1));
@@ -951,7 +1109,7 @@ public class FimpeINEService {
                         peticion.getDatos_cliente().getA_registro().trim(), peticion.getDatos_cliente().getA_emision().trim(),
                         peticion.getDatos_cliente().getClave_unica().trim(), peticion.getDatos_cliente().getN_emision().trim(),
                         peticion.getDatos_cliente().getClave_elector().trim(), peticion.getDatos_cliente().getCodigo_identificacion().trim(),
-                        bitacora_identificador);
+                        bitacora_identificador, obtener_rostro(peticion));
 
                 componente.registrar_servicio("-1", "CODIGO DIFERENTE DE 200",
                         "-1", cuerpo, salida, solicitud_identificador, parametros.get(1));
@@ -982,7 +1140,7 @@ public class FimpeINEService {
                     peticion.getDatos_cliente().getA_registro().trim(), peticion.getDatos_cliente().getA_emision().trim(),
                     peticion.getDatos_cliente().getClave_unica().trim(), peticion.getDatos_cliente().getN_emision().trim(),
                     peticion.getDatos_cliente().getClave_elector().trim(), peticion.getDatos_cliente().getCodigo_identificacion().trim(),
-                    bitacora_identificador);
+                    bitacora_identificador, obtener_rostro(peticion));
 
             componente.registrar_servicio("-2", "EXCEPCION",
                     "-2", cuerpo, e.getMessage(), solicitud_identificador, parametros.get(1));
@@ -1049,6 +1207,12 @@ public class FimpeINEService {
         JSONObject cuerpo = new JSONObject();
 
         cuerpo.put("versionJSON", PropiedadesFimpeINEUtilities.SOLICITUD_IDENTIFICACION);
+        cuerpo.put("tipoFlujo", 2);
+        cuerpo.put("modalidad", 1);
+        cuerpo.put("pruebaDeVida", true);
+        cuerpo.put("minucia2", JSONObject.NULL);
+        cuerpo.put("minucia7", JSONObject.NULL);
+        cuerpo.put("rostro1", solicitud.getDatos_cliente().getRostro_base64());
         cuerpo.put("datosCliente", datos_cliente);
         cuerpo.put("datosInstitucion", datos_institucion);
         cuerpo.put("datosMAFI", datos_mafi);
@@ -1101,6 +1265,12 @@ public class FimpeINEService {
         JSONObject cuerpo = new JSONObject();
 
         cuerpo.put("versionJSON", PropiedadesFimpeINEUtilities.SOLICITUD_IDENTIFICACION);
+        cuerpo.put("tipoFlujo", 2);
+        cuerpo.put("modalidad", 1);
+        cuerpo.put("pruebaDeVida", true);
+        cuerpo.put("minucia2", JSONObject.NULL);
+        cuerpo.put("minucia7", JSONObject.NULL);
+        cuerpo.put("rostro1", recortar_base64(solicitud.getDatos_cliente().getRostro_base64()));
         cuerpo.put("datosCliente", datos_cliente);
         cuerpo.put("datosInstitucion", datos_institucion);
         cuerpo.put("datosMAFI", datos_mafi);
@@ -1134,6 +1304,236 @@ public class FimpeINEService {
 
         }
 
+    }
+
+    private String recortar_base64(String base64) {
+
+        if (base64 == null || base64.isEmpty()) {
+            return "S/I";
+        }
+
+        if (base64.length() <= 20) {
+            return "[CONTENIDO OMITIDO]";
+        }
+
+        return base64.substring(0, 10) + " ... "
+                + base64.substring(base64.length() - 10);
+    }
+
+    private String obtener_rostro(RequestIdentificacionModel peticion) {
+
+        if (Objects.isNull(peticion)
+                || Objects.isNull(peticion.getDatos_cliente())
+                || Objects.isNull(peticion.getDatos_cliente().getRostro_base64())) {
+
+            return null;
+        }
+
+        String rostro = peticion.getDatos_cliente().getRostro_base64().trim();
+
+        return rostro.isEmpty() ? null : rostro;
+    }
+
+    private ResponseEntity<Object> validar_bloqueo_ine(
+            RequestIdentificacionModel peticion) {
+
+        HashMap<String, String> resultado = new LinkedHashMap<>();
+        HashMap<String, Object> respuesta = new LinkedHashMap<>();
+
+        String imei_id = peticion.getImei_id().trim();
+
+        try {
+
+            List<Integer> bloqueo
+                    = componente.consultar_bloqueo_ine(imei_id);
+
+            if (Objects.isNull(bloqueo)
+                    || bloqueo.size() != 4
+                    || bloqueo.contains(null)
+                    || bloqueo.get(0) != 0
+                    || (bloqueo.get(1) != 0 && bloqueo.get(1) != 1)
+                    || bloqueo.get(2) < 0
+                    || bloqueo.get(3) < 0) {
+
+                throw new IllegalStateException(
+                        "No fue posible consultar el bloqueo INE");
+            }
+
+            Integer bloqueado = bloqueo.get(1);
+            Integer intentos = bloqueo.get(2);
+            Integer segundos_restantes = bloqueo.get(3);
+
+            log.info("RESULTADO CONSULTA BLOQUEO INE");
+            log.info("BLOQUEADO: " + bloqueado);
+            log.info("INTENTOS: " + intentos);
+            log.info("SEGUNDOS RESTANTES: " + segundos_restantes);
+            log.info("");
+            log.info("");
+
+            if (bloqueado == 1) {
+
+                resultado.put("codigo",
+                        ConstantesFimpeINEUtilities.IDENTIFICACION_CODIGO_DISPOSITIVO_BLOQUEADO);
+
+                resultado.put("descripcion",
+                        ConstantesFimpeINEUtilities.IDENTIFICACION_DESCRIPCION_DISPOSITIVO_BLOQUEADO);
+
+                respuesta.put("resultado", resultado);
+
+                componente.registrar_bitacora(
+                        convertir_salida(peticion),
+                        new JSONObject(respuesta).toString(),
+                        100);
+
+                log.info("DISPOSITIVO BLOQUEADO TEMPORALMENTE");
+                log.info("SALIDA (JSON): ");
+                log.info(new JSONObject(respuesta).toString());
+                log.info("");
+                log.info("");
+
+                return ResponseEntity
+                        .status(HttpStatus.TOO_MANY_REQUESTS)
+                        .header("Retry-After",
+                                String.valueOf(segundos_restantes))
+                        .body(respuesta);
+            }
+
+            return null;
+
+        } catch (Exception e) {
+
+            log.error("ERROR AL CONSULTAR BLOQUEO INE", e);
+
+            resultado.put("codigo",
+                    ConstantesFimpeINEUtilities.IDENTIFICACION_CODIGO_ERROR_CONTROL_INTENTOS);
+
+            resultado.put("descripcion",
+                    ConstantesFimpeINEUtilities.IDENTIFICACION_DESCRIPCION_ERROR_CONTROL_INTENTOS);
+
+            respuesta.put("resultado", resultado);
+
+            try {
+
+                componente.registrar_bitacora(
+                        convertir_salida(peticion),
+                        new JSONObject(respuesta).toString(),
+                        100);
+
+            } catch (Exception ex) {
+
+                log.error("ERROR AL REGISTRAR BITACORA", ex);
+            }
+
+            return new ResponseEntity(
+                    respuesta, HttpStatus.SERVICE_UNAVAILABLE);
+        }
+    }
+
+    private ResponseEntity<Object> registrar_intento_fallido_ine(
+            RequestIdentificacionModel peticion) {
+
+        String imei_id = peticion.getImei_id().trim();
+
+        try {
+
+            List<Integer> registro
+                    = componente.registrar_intento_ine(imei_id);
+
+            if (Objects.isNull(registro)
+                    || registro.size() != 3
+                    || registro.contains(null)
+                    || registro.get(0) != 0
+                    || (registro.get(1) != 0 && registro.get(1) != 1)
+                    || registro.get(2) <= 0) {
+
+                throw new IllegalStateException(
+                        "No fue posible registrar el intento INE");
+            }
+
+            Integer bloqueado = registro.get(1);
+            Integer intentos = registro.get(2);
+
+            log.info("RESULTADO REGISTRO INTENTO INE");
+            log.info("INTENTOS: " + intentos);
+            log.info("BLOQUEADO: " + bloqueado);
+            log.info("");
+            log.info("");
+
+            if (bloqueado == 1) {
+
+                ResponseEntity<Object> respuesta_bloqueo
+                        = validar_bloqueo_ine(peticion);
+
+                if (Objects.nonNull(respuesta_bloqueo)) {
+
+                    return respuesta_bloqueo;
+                }
+
+                throw new IllegalStateException(
+                        "No fue posible confirmar el bloqueo INE");
+            }
+
+            return null;
+
+        } catch (Exception e) {
+
+            log.error("ERROR AL REGISTRAR INTENTO INE", e);
+
+            HashMap<String, String> resultado = new LinkedHashMap<>();
+            HashMap<String, Object> respuesta = new LinkedHashMap<>();
+
+            resultado.put("codigo",
+                    ConstantesFimpeINEUtilities.IDENTIFICACION_CODIGO_ERROR_CONTROL_INTENTOS);
+
+            resultado.put("descripcion",
+                    ConstantesFimpeINEUtilities.IDENTIFICACION_DESCRIPCION_ERROR_CONTROL_INTENTOS);
+
+            respuesta.put("resultado", resultado);
+
+            return new ResponseEntity<>(
+                    respuesta, HttpStatus.SERVICE_UNAVAILABLE);
+        }
+    }
+
+    private ResponseEntity<Object> eliminar_intentos_ine(
+            RequestIdentificacionModel peticion) {
+
+        try {
+
+            String imei_id = peticion.getImei_id().trim();
+
+            Integer codigo = componente.eliminar_intentos_ine(imei_id);
+
+            if (Objects.isNull(codigo) || codigo != 0) {
+
+                throw new IllegalStateException(
+                        "No fue posible eliminar los intentos INE");
+            }
+
+            log.info("ELIMINACION DE INTENTOS INE EXITOSA");
+            log.info("");
+            log.info("");
+
+            return null;
+
+        } catch (Exception e) {
+
+            log.error("ERROR AL ELIMINAR INTENTOS INE", e);
+
+            HashMap<String, String> resultado = new LinkedHashMap<>();
+            HashMap<String, Object> respuesta = new LinkedHashMap<>();
+
+            resultado.put("codigo",
+                    ConstantesFimpeINEUtilities.IDENTIFICACION_CODIGO_ERROR_CONTROL_INTENTOS);
+
+            resultado.put("descripcion",
+                    ConstantesFimpeINEUtilities.IDENTIFICACION_DESCRIPCION_ERROR_CONTROL_INTENTOS);
+
+            respuesta.put("resultado", resultado);
+
+            return new ResponseEntity<>(
+                    respuesta, HttpStatus.SERVICE_UNAVAILABLE);
+        }
     }
 
 }

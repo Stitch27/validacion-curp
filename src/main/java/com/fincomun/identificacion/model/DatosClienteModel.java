@@ -25,4 +25,6 @@ public class DatosClienteModel {
 
     private String codigo_identificacion;
 
+    private String rostro_base64;
+
 }

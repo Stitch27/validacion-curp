@@ -9,4 +9,6 @@ public class RequestIdentificacionModel {
 
     private DatosClienteModel datos_cliente;
 
+    private String imei_id;
+
 }

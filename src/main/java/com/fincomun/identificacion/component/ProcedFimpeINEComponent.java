@@ -11,6 +11,7 @@ import org.springframework.stereotype.Component;
 import com.fincomun.identificacion.model.RespuestaValidarIneModel;
 import com.fincomun.identificacion.utilities.ConexionFimpeINEUtilities;
 import com.fincomun.identificacion.utilities.PropiedadesFimpeINEUtilities;
+import java.io.StringReader;
 
 @Slf4j
 @Component
@@ -53,7 +54,7 @@ public class ProcedFimpeINEComponent extends ConexionFimpeINEUtilities {
 
     }
 
-    public Integer registrar_datos_ine(String cic, String id_ciudadano, RespuestaValidarIneModel respuesta_servicio, String transaccion) {
+    public Integer registrar_datos_ine(String cic, String id_ciudadano, RespuestaValidarIneModel respuesta_servicio, String transaccion, String curp) {
 
         CallableStatement declaracion = null;
 
@@ -63,7 +64,7 @@ public class ProcedFimpeINEComponent extends ConexionFimpeINEUtilities {
 
             String consulta = "BEGIN " + PropiedadesFimpeINEUtilities.PAQUETE_PROCEDIMIENTOS + "."
                     + PropiedadesFimpeINEUtilities.PROCEDIMIENTO_REGISTRAR_DATOS_INE
-                    + "(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?); END;";
+                    + "(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?); END;";
 
             try {
 
@@ -88,11 +89,12 @@ public class ProcedFimpeINEComponent extends ConexionFimpeINEUtilities {
                 declaracion.setString(17, respuesta_servicio.getCic());
                 declaracion.setString(18, respuesta_servicio.getDistritoFederal());
                 declaracion.setString(19, respuesta_servicio.getInformacionAdicional());
+                declaracion.setString(20, curp);
 
-                declaracion.registerOutParameter(20, OracleTypes.NUMBER);
+                declaracion.registerOutParameter(21, OracleTypes.NUMBER);
                 declaracion.execute();
 
-                Integer resultado = declaracion.getInt(20);
+                Integer resultado = declaracion.getInt(21);
                 cerrar_conexion(declaracion, conexion);
 
                 return resultado;
@@ -296,14 +298,14 @@ public class ProcedFimpeINEComponent extends ConexionFimpeINEUtilities {
 
     public Integer registrar_solicitud(String nombre_portal, Integer identificador_portal, String cnombre, String apaterno,
             String amaterno, String reconocimiento, String aregistro, String aemision, String cclave, String nemision, String celector, String cidentificador,
-            Integer bidentificador) {
+            Integer bidentificador, String rostro_base64) {
 
         CallableStatement declaracion = null;
         Connection conexion = abrir_conexion();
 
         if (conexion != null) {
 
-            String consulta = "BEGIN " + PropiedadesFimpeINEUtilities.PAQUETE_PROCEDIMIENTOS + "." + PropiedadesFimpeINEUtilities.PROCEDIMIENTO_REGISTRARSOLICITUD + "(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?); END;";
+            String consulta = "BEGIN " + PropiedadesFimpeINEUtilities.PAQUETE_PROCEDIMIENTOS + "." + PropiedadesFimpeINEUtilities.PROCEDIMIENTO_REGISTRARSOLICITUD + "(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?); END;";
 
             try {
 
@@ -322,12 +324,26 @@ public class ProcedFimpeINEComponent extends ConexionFimpeINEUtilities {
                 declaracion.setString(11, celector);
                 declaracion.setString(12, cidentificador);
                 declaracion.setInt(13, bidentificador);
-                declaracion.registerOutParameter(14, OracleTypes.NUMBER);
+
+                if (rostro_base64 != null) {
+
+                    declaracion.setClob(
+                            14,
+                            new StringReader(rostro_base64)
+                    );
+
+                } else {
+
+                    declaracion.setNull(14, OracleTypes.CLOB);
+
+                }
+
                 declaracion.registerOutParameter(15, OracleTypes.NUMBER);
+                declaracion.registerOutParameter(16, OracleTypes.NUMBER);
 
                 declaracion.execute();
 
-                Integer resultado = declaracion.getInt(15);
+                Integer resultado = declaracion.getInt(16);
 
                 cerrar_conexion(declaracion, conexion);
 
@@ -520,6 +536,132 @@ public class ProcedFimpeINEComponent extends ConexionFimpeINEUtilities {
 
         }
 
+    }
+
+    public List<Integer> consultar_bloqueo_ine(String imei_id) {
+
+        List<Integer> parametros = new ArrayList<>();
+
+        String consulta = "BEGIN "
+                + PropiedadesFimpeINEUtilities.PAQUETE_PROCEDIMIENTOS + "."
+                + PropiedadesFimpeINEUtilities.PROCEDIMIENTO_CONSULTAR_BLOQUEO_INE
+                + "(?, ?, ?, ?, ?); END;";
+
+        try (Connection conexion = abrir_conexion()) {
+
+            if (conexion == null) {
+                throw new IllegalStateException(
+                        "No fue posible obtener la conexion");
+            }
+
+            try (CallableStatement declaracion = conexion.prepareCall(consulta)) {
+
+                declaracion.setString(1, imei_id);
+
+                declaracion.registerOutParameter(2, OracleTypes.NUMBER);
+                declaracion.registerOutParameter(3, OracleTypes.NUMBER);
+                declaracion.registerOutParameter(4, OracleTypes.NUMBER);
+                declaracion.registerOutParameter(5, OracleTypes.NUMBER);
+
+                declaracion.execute();
+
+                parametros.add(declaracion.getInt(5));
+                parametros.add(declaracion.getInt(2));
+                parametros.add(declaracion.getInt(3));
+                parametros.add(declaracion.getInt(4));
+
+                return parametros;
+            }
+
+        } catch (Exception e) {
+
+            log.error("ERROR AL CONSULTAR BLOQUEO INE", e);
+
+            throw new IllegalStateException(
+                    "Error al consultar bloqueo INE", e);
+        }
+    }
+
+    public List<Integer> registrar_intento_ine(String imei_id) {
+
+        List<Integer> parametros = new ArrayList<>();
+
+        String consulta = "BEGIN "
+                + PropiedadesFimpeINEUtilities.PAQUETE_PROCEDIMIENTOS + "."
+                + PropiedadesFimpeINEUtilities.PROCEDIMIENTO_REGISTRAR_INTENTO_INE
+                + "(?, ?, ?, ?, ?, ?); END;";
+
+        try (Connection conexion = abrir_conexion()) {
+
+            if (conexion == null) {
+                throw new IllegalStateException(
+                        "No fue posible obtener la conexion");
+            }
+
+            try (CallableStatement declaracion = conexion.prepareCall(consulta)) {
+
+                declaracion.setString(1, imei_id);
+
+                declaracion.setInt(2, Integer.parseInt(
+                        PropiedadesFimpeINEUtilities.INE_V4_MAX_INTENTOS));
+
+                declaracion.setInt(3, Integer.parseInt(
+                        PropiedadesFimpeINEUtilities.INE_V4_MINUTOS_BLOQUEO));
+
+                declaracion.registerOutParameter(4, OracleTypes.NUMBER);
+                declaracion.registerOutParameter(5, OracleTypes.NUMBER);
+                declaracion.registerOutParameter(6, OracleTypes.NUMBER);
+
+                declaracion.execute();
+
+                parametros.add(declaracion.getInt(6));
+                parametros.add(declaracion.getInt(5));
+                parametros.add(declaracion.getInt(4));
+
+                return parametros;
+            }
+
+        } catch (Exception e) {
+
+            log.error("ERROR AL REGISTRAR INTENTO INE", e);
+
+            throw new IllegalStateException(
+                    "Error al registrar intento INE", e);
+        }
+    }
+
+    public Integer eliminar_intentos_ine(String imei_id) {
+
+        String consulta = "BEGIN "
+                + PropiedadesFimpeINEUtilities.PAQUETE_PROCEDIMIENTOS + "."
+                + PropiedadesFimpeINEUtilities.PROCEDIMIENTO_ELIMINAR_INTENTOS_INE
+                + "(?, ?); END;";
+
+        try (Connection conexion = abrir_conexion()) {
+
+            if (conexion == null) {
+                throw new IllegalStateException(
+                        "No fue posible obtener la conexion");
+            }
+
+            try (CallableStatement declaracion = conexion.prepareCall(consulta)) {
+
+                declaracion.setString(1, imei_id);
+
+                declaracion.registerOutParameter(2, OracleTypes.NUMBER);
+
+                declaracion.execute();
+
+                return declaracion.getInt(2);
+            }
+
+        } catch (Exception e) {
+
+            log.error("ERROR AL ELIMINAR INTENTOS INE", e);
+
+            throw new IllegalStateException(
+                    "Error al eliminar intentos INE", e);
+        }
     }
 
 }

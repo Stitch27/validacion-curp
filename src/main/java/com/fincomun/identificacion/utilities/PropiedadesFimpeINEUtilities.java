@@ -78,4 +78,18 @@ public class PropiedadesFimpeINEUtilities {
 
     public static final String VALOR_CABECERA_SERVICIO_LISTA_NOMINALES = ArchivoPropiedadesUtilities.propiedad("valor.cabecera.servicio.lista.nominales");
 
+    // Configuracion para validacion INE 4.0
+    public static final String INE_V4_ENABLED = ArchivoPropiedadesUtilities.propiedad("ine.v4.enabled");
+
+    public static final String INE_V4_MAX_INTENTOS = ArchivoPropiedadesUtilities.propiedad("ine.v4.max-intentos");
+
+    public static final String INE_V4_MINUTOS_BLOQUEO = ArchivoPropiedadesUtilities.propiedad("ine.v4.minutos-bloqueo");
+
+    // Procedimientos para control de intentos INE 4.0
+    public static final String PROCEDIMIENTO_CONSULTAR_BLOQUEO_INE = ArchivoPropiedadesUtilities.propiedad("ine.v4.procedimiento.consultar-bloqueo");
+
+    public static final String PROCEDIMIENTO_REGISTRAR_INTENTO_INE = ArchivoPropiedadesUtilities.propiedad("ine.v4.procedimiento.registrar-intento");
+
+    public static final String PROCEDIMIENTO_ELIMINAR_INTENTOS_INE = ArchivoPropiedadesUtilities.propiedad("ine.v4.procedimiento.eliminar-intentos");
+
 }
