@@ -453,7 +453,7 @@ public class FimpeINEService {
 
             }
 
-            Integer registrar = componente.registrar_datos_ine(cic, id_ciudadano, respuesta_servicio, transaccion);
+            Integer registrar = componente.registrar_datos_ine(cic, id_ciudadano, respuesta_servicio, transaccion, peticion.getDatos_cliente().getClave_unica().trim());
 
             if (registrar != 0) {
 

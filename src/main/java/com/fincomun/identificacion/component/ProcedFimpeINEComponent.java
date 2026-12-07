@@ -53,7 +53,7 @@ public class ProcedFimpeINEComponent extends ConexionFimpeINEUtilities {
 
     }
 
-    public Integer registrar_datos_ine(String cic, String id_ciudadano, RespuestaValidarIneModel respuesta_servicio, String transaccion) {
+    public Integer registrar_datos_ine(String cic, String id_ciudadano, RespuestaValidarIneModel respuesta_servicio, String transaccion, String curp) {
 
         CallableStatement declaracion = null;
 
@@ -63,7 +63,7 @@ public class ProcedFimpeINEComponent extends ConexionFimpeINEUtilities {
 
             String consulta = "BEGIN " + PropiedadesFimpeINEUtilities.PAQUETE_PROCEDIMIENTOS + "."
                     + PropiedadesFimpeINEUtilities.PROCEDIMIENTO_REGISTRAR_DATOS_INE
-                    + "(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?); END;";
+                    + "(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?); END;";
 
             try {
 
@@ -88,11 +88,12 @@ public class ProcedFimpeINEComponent extends ConexionFimpeINEUtilities {
                 declaracion.setString(17, respuesta_servicio.getCic());
                 declaracion.setString(18, respuesta_servicio.getDistritoFederal());
                 declaracion.setString(19, respuesta_servicio.getInformacionAdicional());
+                declaracion.setString(20, curp);
 
-                declaracion.registerOutParameter(20, OracleTypes.NUMBER);
+                declaracion.registerOutParameter(21, OracleTypes.NUMBER);
                 declaracion.execute();
 
-                Integer resultado = declaracion.getInt(20);
+                Integer resultado = declaracion.getInt(21);
                 cerrar_conexion(declaracion, conexion);
 
                 return resultado;
